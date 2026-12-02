@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tolya@devbox</title>
+<meta name="description" content="Анатолий. Python и C# разработчик: Telegram-боты, веб-сервисы, нейросети, десктоп.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root{
+  --bg0:#1d2021;--bg:#282828;--bg1:#3c3836;--bg2:#504945;--bg3:#665c54;
+  --fg:#ebdbb2;--fg3:#bdae93;--fg4:#a89984;
+  --red:#fb4934;--green:#b8bb26;--yellow:#fabd2f;--blue:#83a598;--purple:#d3869b;--aqua:#8ec07c;--orange:#fe8019;
+  --mono:"JetBrains Mono","Cascadia Code","Fira Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg0);color:var(--fg);font:13px/1.55 var(--mono);overflow:hidden}
+a{color:var(--blue)}
+::selection{background:var(--bg2)}
+
+/* bar */
+#bar{position:fixed;top:0;left:0;right:0;height:26px;background:var(--bg0);border-bottom:1px solid var(--bg1);display:flex;align-items:center;z-index:9000;user-select:none;font-size:12px}
+#ws{display:flex;height:100%}
+#ws span{padding:0 10px;display:flex;align-items:center;color:var(--fg4);cursor:pointer}
+#ws span.on{background:var(--yellow);color:var(--bg0);font-weight:700}
+#tasks{flex:1;min-width:0;display:flex;gap:2px;overflow:hidden;padding-left:8px}
+#tasks span{padding:0 8px;overflow:hidden;text-overflow:ellipsis;flex:none;max-width:100%;color:var(--fg4);white-space:nowrap;cursor:pointer;border-bottom:2px solid transparent;line-height:24px}
+#tasks span.on{color:var(--fg);border-bottom-color:var(--yellow)}
+#right{display:flex;align-items:center;gap:14px;padding-right:12px;color:var(--fg4)}
+#lang{cursor:pointer;color:var(--aqua)}
+#lang b{color:var(--fg)}
+
+/* desktop */
+#desk{position:fixed;inset:26px 0 0 0;background:
+  radial-gradient(circle at 1px 1px,#2a2a2a 1px,transparent 1.3px) 0 0/22px 22px,var(--bg0)}
+#ascii{position:absolute;right:40px;bottom:30px;color:#2c2b28;font-size:15px;line-height:1.15;white-space:pre;pointer-events:none;text-align:right}
+#ascii i{display:block;font-style:normal;font-size:11px;color:#3a3833;margin-top:8px}
+#icons{position:absolute;top:18px;left:14px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,92px);height:calc(100% - 40px);gap:2px 10px}
+.ic{width:86px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;cursor:pointer;border:1px solid transparent;text-align:center;font-size:11.5px;color:var(--fg3);word-break:break-all}
+.ic:hover{background:#ffffff08;border-color:var(--bg1)}
+.ic.sel{background:#fabd2f18;border-color:#fabd2f55;color:var(--fg)}
+.ic svg{width:44px;height:44px}
+
+/* windows */
+.win{position:absolute;background:var(--bg);border:2px solid var(--bg2);display:flex;flex-direction:column;min-width:300px;min-height:160px;resize:both;overflow:hidden;box-shadow:0 8px 30px #0008}
+.win.focus{border-color:var(--yellow)}
+.win .tb{height:24px;flex:none;display:flex;align-items:center;background:var(--bg1);color:var(--fg4);padding:0 4px 0 10px;cursor:move;user-select:none;font-size:12px}
+.win.focus .tb{color:var(--fg)}
+.win .tb .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.win .tb button{all:unset;cursor:pointer;width:24px;text-align:center;color:var(--fg4)}
+.win .tb button:hover{color:var(--fg);background:var(--bg2)}
+.win .tb button.x:hover{background:var(--red);color:var(--bg0)}
+.win .body{flex:1;overflow:auto;padding:14px 16px}
+.win.max{inset:0!important;width:auto!important;height:auto!important;border-width:0}
+.win.min{display:none}
+.body::-webkit-scrollbar{width:10px;height:10px}.body::-webkit-scrollbar-thumb{background:var(--bg2)}.body::-webkit-scrollbar-track{background:var(--bg)}
+
+/* terminal */
+.term{background:var(--bg0);padding:10px 12px!important;cursor:text}
+.term .out div{white-space:pre-wrap;word-break:break-word}
+.term .line{display:flex;gap:8px}
+.term input{all:unset;flex:1;color:var(--fg);caret-color:var(--yellow)}
+.pr{color:var(--green)}.pr b{color:var(--blue);font-weight:400}
+.c-y{color:var(--yellow)}.c-g{color:var(--green)}.c-b{color:var(--blue)}.c-a{color:var(--aqua)}.c-o{color:var(--orange)}.c-p{color:var(--purple)}.c-r{color:var(--red)}.c-m{color:var(--fg4)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.chips span{border:1px solid var(--bg2);padding:0 7px;cursor:pointer;color:var(--fg3)}
+.chips span:hover{border-color:var(--yellow);color:var(--yellow)}
+.neo{display:flex;gap:22px;flex-wrap:wrap}
+.neo pre{margin:0;color:var(--yellow);line-height:1.2}
+
+/* file manager */
+.fm{display:grid;grid-template-columns:1fr auto auto;font-size:12.5px}
+.fm div{padding:3px 8px;border-bottom:1px solid #ffffff08;white-space:nowrap}
+.fm .h{color:var(--fg4);border-bottom:1px solid var(--bg2)}
+.fm .r{cursor:pointer}
+.fm .r:hover,.fm .r.hov{background:#ffffff0a}
+.fm .n{display:flex;align-items:center;gap:8px;color:var(--fg)}
+.fm .n svg{width:18px;height:18px;flex:none}
+
+/* readme */
+.md h1{font-size:18px;margin:0 0 4px;color:var(--yellow)}
+.md h1:before{content:"# ";color:var(--bg3)}
+.md h2{font-size:13px;margin:18px 0 6px;color:var(--aqua)}
+.md h2:before{content:"## ";color:var(--bg3)}
+.md p{margin:6px 0 10px;max-width:72ch}
+.md ul{margin:4px 0 10px;padding:0;list-style:none;max-width:72ch}
+.md li:before{content:"- ";color:var(--orange)}
+.md .tags{color:var(--fg4);font-size:12px}
+.md .tags span{color:var(--purple)}
+.md blockquote{margin:8px 0;border-left:2px solid var(--green);padding:2px 10px;color:var(--fg3);max-width:72ch}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:14px}
+.shots img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border:1px solid var(--bg2);cursor:zoom-in;display:block;background:var(--bg1)}
+.shots img:hover{border-color:var(--yellow)}
+
+/* reviews log */
+.log div{padding:6px 0;border-bottom:1px dashed var(--bg1);max-width:90ch}
+.log .meta{color:var(--fg4);font-size:12px}
+.log .st{color:var(--yellow)}
+
+/* lightbox */
+#lb{position:fixed;inset:0;background:#000d;z-index:9500;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;cursor:zoom-out}
+#lb.on{display:flex}
+#lb img{max-width:94vw;max-height:86vh;border:1px solid var(--bg2)}
+#lb div{color:var(--fg4);font-size:12px}
+
+@media (max-width:760px){
+  #ascii{display:none}
+  #icons{position:static;display:grid;grid-auto-flow:row;grid-template-columns:repeat(4,1fr);grid-template-rows:none;height:auto;padding:16px 8px;gap:8px}
+  .ic{width:auto}
+  .win{inset:26px 0 0 0!important;width:auto!important;height:auto!important;resize:none;border-width:0;position:fixed}
+  .win .tb{height:34px;font-size:13px}.win .tb button{width:34px;font-size:16px}
+  .win .tb .mx{display:none}
+  #tasks span:not(.on){display:none}
+  #ws{display:none}
+  html,body{font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="bar">
+  <div id="ws"><span class="on">1</span><span>2</span><span>3</span></div>
+  <div id="tasks"></div>
+  <div id="right"><span id="lang"><b>RU</b> / EN</span><span id="clock">--:--</span></div>
+</div>
+<div id="desk">
+  <div id="icons"></div>
+  <div id="ascii"> _        _
+| |_ ___ | |_   _  __ _
+| __/ _ \| | | | |/ _` |
+| || (_) | | |_| | (_| |
+ \__\___/|_|\__, |\__,_|
+            |___/<i>python · c# · ml</i></div>
+</div>
+<div id="lb"><img alt=""><div></div></div>
+
+<script>
+// ---------- заполни контакты ----------
+const CONFIG = {
+  telegram: "@Vipujio",        
+  email: "toliktchervinsky@yandex.ru",           
+  flru: "https://www.fl.ru/users/gjijokp56/portfolio/"            
+};
+// --------------------------------------
+
+let LANG = 'ru';
+try { LANG = localStorage.getItem('lang') || ((navigator.language || 'ru').toLowerCase().startsWith('ru') ? 'ru' : 'en'); } catch (e) {}
+const T = (o) => (o && typeof o === 'object' && 'ru' in o) ? o[LANG] : o;
+
+const PROJECTS = [
+  { id:'mallzone', dir:'mallzone.ru', n:6, date:'2026',
+    title:{ru:'Сайт mallzone.ru',en:'mallzone.ru website'},
+    tags:{ru:'веб · перенос сайта · ребрендинг · личный кабинет',en:'web · site migration · rebranding · seller dashboard'},
+    text:{ru:['Маркетплейс складских остатков, стоков и неликвидов. Цена на товар сама снижается каждый час, пока его кто-нибудь не купит.',
+              'Делал перенос сайта и ребрендинг, каталог объявлений, разделы для компаний и частных лиц, новости и личный кабинет продавца: сообщения, финансы, статистика по товарам и настройка падающей цены.'],
+          en:['A marketplace for warehouse leftovers and surplus stock. The price of an item drops automatically every hour until someone buys it.',
+              'I handled the migration and rebranding, the listings catalog, company and private seller sections, news, and the seller dashboard: messages, finances, item stats and the falling price settings.']},
+    quote:{ru:'«Отличная работа! Анатолий спасибо!»',en:'"Great work! Thank you, Anatoliy!"'} },
+  { id:'classifier', dir:'product-classifier', n:4, date:'2026',
+    title:{ru:'Нейроклассификатор товаров',en:'Product classifier (neural net)'},
+    tags:{ru:'нейросети · веб-сервис · Excel',en:'neural nets · web service · Excel'},
+    text:{ru:['Веб-сервис, который раскладывает товары по группам. Загружаешь Excel с наименованиями, выбираешь модель и получаешь размеченный файл.',
+              'Внутри история всех запусков с точностью около 90%, правила классификации, которые можно добавлять руками или пачкой из Excel, и дообучение модели на новых данных.'],
+          en:['A web service that sorts products into categories. Upload an Excel file with item names, pick a model and get the labelled file back.',
+              'It keeps a history of every run (around 90% accuracy), lets you add classification rules by hand or in bulk from Excel, and retrains the model on new data.']} },
+  { id:'neuroservice', dir:'neuro-service', n:2, date:'2026',
+    title:{ru:'Нейросервис под заказчика',en:'Custom neural service'},
+    tags:{ru:'нейросети · веб-интерфейс · обработка данных',en:'neural nets · web UI · data processing'},
+    text:{ru:['Сервис под конкретную задачу: загрузка Excel, обработка позиций нейросетью с подробным логом, итоговая таблица с характеристиками и выгрузка результата.'],
+          en:['A service built for one client task: upload an Excel file, the neural net processes every row with a detailed log, then you get a results table with specs and an export.']} },
+  { id:'nnclassifier', dir:'nn-classifier-pro', n:2, date:'2025',
+    title:{ru:'Neural Network Classifier Pro',en:'Neural Network Classifier Pro'},
+    tags:{ru:'десктоп · машинное обучение',en:'desktop · machine learning'},
+    text:{ru:['Десктопное приложение для обучения и проверки нейросетевого классификатора. Загрузка данных, обучение, матрица ошибок, графики сигналов, лог предсказаний и экспорт результатов.'],
+          en:['A desktop app for training and testing a neural network classifier: data loading, training, confusion matrix, signal plots, prediction log and results export.']} },
+  { id:'lightweight', dir:'lightweight-backend', n:3, date:'2025',
+    title:{ru:'LightWeight: бэкенд мобильного приложения',en:'LightWeight: mobile app backend'},
+    tags:{ru:'C# · .NET · API · Vertex AI',en:'C# · .NET · API · Vertex AI'},
+    text:{ru:['Бэкенд на C# для фитнес-приложения: дневник питания с калориями и БЖУ, цели, распознавание еды по фото через Vertex AI, внутренняя валюта LW и скины.',
+              'На скриншотах лендинг и экраны приложения, которые работают поверх этого бэкенда.'],
+          en:['A C# backend for a fitness app: food diary with calories and macros, goals, food recognition from photos via Vertex AI, in-app LW currency and skins.',
+              'Screenshots show the landing page and the app screens running on top of this backend.']} },
+  { id:'bots', dir:'telegram-bots', n:5, date:'2025',
+    title:{ru:'Telegram-боты',en:'Telegram bots'},
+    tags:{ru:'Python · Telegram · базы данных',en:'Python · Telegram · databases'},
+    text:{ru:['Несколько ботов на Python: FTI-BOT, бот-компаньон для LightWeight, English vocab quiz с карточками, квизами и статистикой, бот с выбором страны и меню.',
+              'Одна заказчица вернулась за вторым ботом, другие отмечали, что сдавал раньше срока.'],
+          en:['Several Python bots: FTI-BOT, a companion bot for LightWeight, an English vocab quiz with flashcards, quizzes and stats, and a bot with country selection and menus.',
+              'One client came back for a second bot; others mentioned delivery ahead of schedule.']} },
+  { id:'figma', dir:'figma-landings', n:4, date:'2025',
+    title:{ru:'Лендинги в Figma',en:'Landing pages in Figma'},
+    tags:{ru:'Figma · UI',en:'Figma · UI'},
+    text:{ru:['Концепты лендингов: дрон MDR Ultra Light, фен Whoosh, магазин парфюма, фитнес-клуб X\'FLOW GYM.'],
+          en:['Landing page concepts: MDR Ultra Light drone, Whoosh hair dryer, a perfume store, X\'FLOW GYM fitness club.']} },
+  { id:'office', dir:'office', n:4, date:'2025', files:['office-ppt-1','office-excel-1','office-word-1','office-access-1'],
+    title:{ru:'Документы и базы данных',en:'Documents and databases'},
+    tags:{ru:'PowerPoint · Excel · Word · Access',en:'PowerPoint · Excel · Word · Access'},
+    text:{ru:['Презентации, таблицы со сводными и диаграммами, оформление дипломных и научных работ, базы данных в Access со схемой связей и запросами.'],
+          en:['Presentations, spreadsheets with pivot tables and charts, thesis and paper formatting, Access databases with relationships and queries.']} },
+];
+
+const REVIEWS = [
+  ['s493199','3',{ru:'Перенос сайта + ребрендинг + создание и обучение мегамодели нейросети',en:'Site migration + rebranding + building and training a large neural model'},{ru:'Отличная работа! Анатолий спасибо! !!',en:'Great work! Thank you, Anatoliy!!'}],
+  ['user682103','4',{ru:'ИДЗ по соц. инженерии',en:'Social engineering assignment'},{ru:'Работа была сделана быстро и качественно)',en:'The work was done fast and well)'}],
+  ['s493199','5',{ru:'Доработка обучения и создания моделей + разработка и запуск сайта',en:'Improving model training + building and launching a website'},{ru:'Рад сотрудничеству с Анатолием, используем ИИ для проекта, создали нейронку на основе большой БД. Креативный подход и высокая вовлеченность в задачи!',en:'Glad to work with Anatoliy. We use AI in the project and built a neural net on a large database. Creative approach and real involvement in the tasks!'}],
+  ['s493199','7',{ru:'Создание сайта для веб приложения + дообучение модели',en:'Website for a web app + model fine-tuning'},{ru:'Благодарю за качественное выполнение заказа.',en:'Thanks for doing the job well.'}],
+  ['lera002','7',{ru:'Создание нейросети для классификации данных с сайтов',en:'Neural net for classifying data from websites'},{ru:'Работали по задаче связанной с парсингом данных, делали и подбирали нейронку которая выполнит весь необходимый функционал. Все выполнено качественно, все правки были внесены в ходе работы, обратная связь и рекомендации были предоставлены. Качество выполненной услуги достойное, будем обращаться еще',en:'We worked on a data parsing task and picked and built a neural net that covers everything we needed. Everything was done well, all edits were made along the way, and we got feedback and recommendations. Solid quality, we will come back.'}],
+  ['BigSteps','8',{ru:'Доработка чат-бота СМИ',en:'Improving a media chatbot'},{ru:'Высококвалифицированный специалист с высокой культурой коммуникации. Все работы были сданы в срок и даже раньше. Все дополнительные пожелания были внесены в проект. Результатом доволен, планирую сотрудничать и дальше.',en:'Highly skilled, with great communication. Everything was delivered on time and even early. All extra requests made it into the project. Happy with the result and planning to keep working together.'}],
+  ['s493199','8',{ru:'Веб приложение + API',en:'Web app + API'},{ru:'Приятно работать с Анатолием, все вопросы обсуждаются и решаются оперативно!',en:'Pleasant to work with. Every question gets discussed and solved quickly!'}],
+  ['s493199','9',{ru:'Разработка приложения API',en:'API application development'},{ru:'Задача выполнена корректно, с учетом моих пожеланий и правок, рекомендую!',en:'Done correctly, with all my wishes and edits taken into account. Recommended!'}],
+  ['user682103','9',{ru:'Составление Word + PPT презентация',en:'Word document + PowerPoint presentation'},{ru:'Работа выполнена в полном соответствии с поставленными требованиями, результат соответствует ожиданиям. Также хочу отметить оперативную реакцию продавца и быстрое взаимодействие)',en:'Done exactly to the requirements, the result met expectations. Also worth noting the quick replies and fast communication)'}],
+  ['boyarskov04','10',{ru:'База данных',en:'Database'},{ru:'Мне всё очень понравилось. Сделано всё без ошибок с первого раза',en:'Loved it. Everything was right the first time.'}],
+  ['dolfot','11',{ru:'База данных',en:'Database'},{ru:'Сделали задание по access быстро и правильно, работой очень доволен',en:'The Access task was done quickly and correctly, very happy.'}],
+  ['verakodolova','11',{ru:'Чат бот',en:'Chatbot'},{ru:'Работали второй раз, делали тоже бот, работой очень довольна, специалист все время был на связи всегда, сроки были соблюдены и даже раньше. Рекомендую другим',en:'Second time working together, another bot. Very happy: always in touch, deadlines met and even beaten. Recommend.'}],
+  ['boyarskov04','11',{ru:'Создание проекта в Access',en:'Access project'},{ru:'все сделано хорошо и быстро, а главное не дорого',en:'Everything done well and fast, and most importantly not expensive.'}],
+  ['verakodolova','12',{ru:'Разработка чат бота',en:'Chatbot development'},{ru:'Заказ был выполнен исполнителем с учетом всех пожеланий, очень понравилось сотрудничество. Исполнитель сделал все, о чем мы договаривались, сразу понял поставленную задачу и предложил некоторые моменты, о которых я упустила сама в начале заказа. Хочу заказать еще другого бота',en:'Everything I asked for was done, I really liked working together. He understood the task right away and suggested a few things I had missed at the start. I want to order another bot.'}],
+  ['nasirdinoova04','12',{ru:'Создание БД',en:'Database creation'},{ru:'Задача заключалась в том что бы создать БД. Мы договорились, ознакомились с условиями друг друга. Анатоль всегда сразу же отвечал. Ответил на вопросы и помог с заданием. Обращайтесь к нему, и вы не останетесь без ответа',en:'The task was to build a database. We agreed on terms, he always replied right away, answered my questions and helped with the assignment. Reach out, you will not be left without an answer.'}],
+  ['13FOX_Studio','12',{ru:'Небольшая корректировка по запросам, деплой для тестирования',en:'Small query fixes, deploy for testing'},{ru:'Все супер, отличный исполнитель, делает все внимательно, как надо и доходит до результата) Буду ещё заказывать',en:'All great. Careful, does things properly and gets to the result) Will order again.'}],
+  ['13FOX_Studio','12',{ru:'Срочно чуть дописать C# бекенд',en:'Urgent C# backend additions'},{ru:'Отличный исполнитель. Все сделал как надо, быстро и качественно. Отлично разбирается в вопросе, может помочь с инструкцией если нужно, рекомендую! )',en:'Excellent. Did everything right, fast and well. Knows the subject and can help with instructions if needed. Recommended! )'}],
+];
+
+const TXT = {
+  role:{ru:'Python / C# разработчик',en:'Python / C# developer'},
+  about:{ru:`<h1>Анатолий</h1>
+<p>Пишу на Python и C#. Чаще всего делаю Telegram-ботов, веб-сервисы с нейросетями внутри и десктопные программы под конкретную задачу.</p>
+<p>Люблю, когда проект доходит до рабочего состояния: бот крутится на сервере, сайт открывается, модель реально классифицирует. Поэтому деплой, Docker и VPS настраиваю сам.</p>
+<h2>что делаю</h2>
+<ul><li>Telegram-боты: запись, заказы, рассылки, оплата, админка, квизы</li>
+<li>веб-сервисы и API: FastAPI, .NET, PostgreSQL, SQLite</li>
+<li>нейросети в продукте: классификация данных, дообучение моделей, ruBERT, Claude, OpenAI, Gemini, Vertex AI</li>
+<li>десктоп: C# (WPF), Flutter, Python</li>
+<li>Excel, Access, Word, когда нужно аккуратно и в срок</li></ul>
+<h2>как работаю</h2>
+<p>Сначала разбираюсь в задаче и задаю вопросы, потом называю срок и цену. Код с комментариями, после сдачи помогаю с запуском. Если чего-то не знаю, так и скажу и предложу, как решить.</p>
+<h2>образование</h2>
+<p>ПГУ им. Т.Г. Шевченко, физико-технический институт, информационная безопасность. Сейчас магистратура там же.</p>
+<h2>цифры</h2>
+<p>На Kwork: рейтинг 5.0, 22 выполненных заказа, 17 отзывов, все положительные, 100% сдано вовремя, 55% повторных заказов.</p>`,
+  en:`<h1>Anatoliy</h1>
+<p>I write Python and C#. Mostly Telegram bots, web services with neural nets inside, and desktop tools built for a specific job.</p>
+<p>I like it when a project actually ships: the bot runs on a server, the site loads, the model really classifies. So I set up deployment, Docker and VPS myself.</p>
+<h2>what I do</h2>
+<ul><li>Telegram bots: bookings, orders, broadcasts, payments, admin panels, quizzes</li>
+<li>web services and APIs: FastAPI, .NET, PostgreSQL, SQLite</li>
+<li>ML in production: data classification, model fine-tuning, ruBERT, Claude, OpenAI, Gemini, Vertex AI</li>
+<li>desktop: C# (WPF), Flutter, Python</li>
+<li>Excel, Access, Word when it has to be neat and on time</li></ul>
+<h2>how I work</h2>
+<p>First I dig into the task and ask questions, then I give a deadline and a price. Commented code, and I help with the launch after delivery. If I don't know something, I'll say so and suggest a way to solve it.</p>
+<h2>education</h2>
+<p>Pridnestrovian State University, Institute of Physics and Technology, Information Security. Currently doing a master's there.</p>
+<h2>numbers</h2>
+<p>On Kwork: 5.0 rating, 22 completed orders, 17 reviews, all positive, 100% on time, 55% repeat orders.</p>`},
+  ago:{ru:n=>`${n} мес. назад`,en:n=>`${n} mo ago`},
+  reviewsHead:{ru:'17 отзывов с Kwork, все 5 из 5. Текст как есть, без правок.',en:'17 Kwork reviews, all 5 out of 5. Translated from Russian.'},
+  soon:{ru:'скоро добавлю',en:'coming soon'},
+  help:{ru:'команды',en:'commands'},
+  notfound:{ru:'команда не найдена. Попробуй help',en:'command not found. Try help'},
+};
+
+// ---------- icons ----------
+const SVG = {
+  folder:`<svg viewBox="0 0 48 48"><path d="M4 12h15l4 4h21v24H4z" fill="#d79921"/><path d="M4 18h40v22H4z" fill="#fabd2f"/></svg>`,
+  term:`<svg viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" fill="#1d2021" stroke="#a89984" stroke-width="2"/><path d="M11 18l7 6-7 6" fill="none" stroke="#b8bb26" stroke-width="3"/><path d="M21 31h12" stroke="#ebdbb2" stroke-width="3"/></svg>`,
+  file:(ext,c)=>`<svg viewBox="0 0 48 48"><path d="M10 4h20l10 10v30H10z" fill="#3c3836" stroke="#a89984" stroke-width="2"/><path d="M30 4v10h10" fill="none" stroke="#a89984" stroke-width="2"/><text x="25" y="35" text-anchor="middle" font-family="monospace" font-size="9" font-weight="700" fill="${c}">${ext}</text></svg>`,
+};
+const ICONS = [
+  {k:'term', name:'terminal', svg:SVG.term, open:()=>openTerm()},
+  {k:'proj', name:'projects/', svg:SVG.folder, open:()=>openProjects()},
+  {k:'about', name:'about.md', svg:SVG.file('MD','#83a598'), open:()=>openAbout()},
+  {k:'rev', name:'reviews.log', svg:SVG.file('LOG','#fabd2f'), open:()=>openReviews()},
+  {k:'contact', name:'contact.sh', svg:SVG.file('SH','#b8bb26'), open:()=>openContact()},
+];
+
+// ---------- window manager ----------
+const desk = document.getElementById('desk');
+const wins = {};
+let z = 10, cascade = 0;
+const mobile = () => matchMedia('(max-width:760px)').matches;
+
+function win(id, title, render, opt = {}) {
+  if (wins[id]) { wins[id].render = render; wins[id].title = title; refresh(id); focus(id); return wins[id]; }
+  const el = document.createElement('div');
+  el.className = 'win';
+  const W = Math.min(opt.w || 640, innerWidth - 40), H = Math.min(opt.h || 460, innerHeight - 70);
+  const x = opt.x ?? Math.max(110, Math.min(innerWidth - W - 20, 140 + cascade * 28));
+  const y = opt.y ?? Math.max(8, Math.min(innerHeight - H - 40, 30 + cascade * 26));
+  cascade = (cascade + 1) % 7;
+  Object.assign(el.style, { left: x + 'px', top: y + 'px', width: W + 'px', height: H + 'px' });
+  el.innerHTML = `<div class="tb"><span class="t"></span><button class="mn" title="_">_</button><button class="mx" title="max">□</button><button class="x" title="close">×</button></div><div class="body ${opt.cls || ''}"></div>`;
+  desk.appendChild(el);
+  const w = wins[id] = { id, el, title, render, body: el.querySelector('.body') };
+  el.addEventListener('pointerdown', () => focus(id));
+  el.querySelector('.x').onclick = e => { e.stopPropagation(); close(id); };
+  el.querySelector('.mn').onclick = e => { e.stopPropagation(); el.classList.add('min'); el.classList.remove('focus'); tasks(); };
+  el.querySelector('.mx').onclick = e => { e.stopPropagation(); el.classList.toggle('max'); };
+  drag(el, el.querySelector('.tb'));
+  refresh(id); focus(id);
+  return w;
+}
+function refresh(id) { const w = wins[id]; w.el.querySelector('.t').textContent = T(w.title); w.render(w.body); tasks(); }
+function focus(id) {
+  for (const k in wins) wins[k].el.classList.remove('focus');
+  const w = wins[id]; if (!w) return;
+  w.el.classList.remove('min'); w.el.classList.add('focus'); w.el.style.zIndex = ++z; tasks();
+}
+function close(id) { const w = wins[id]; if (!w) return; w.el.remove(); delete wins[id]; tasks(); }
+function tasks() {
+  const t = document.getElementById('tasks'); t.innerHTML = '';
+  for (const k in wins) {
+    const s = document.createElement('span');
+    s.textContent = T(wins[k].title);
+    if (wins[k].el.classList.contains('focus')) s.className = 'on';
+    s.onclick = () => focus(k); t.appendChild(s);
+  }
+}
+function drag(el, handle) {
+  handle.addEventListener('pointerdown', e => {
+    if (mobile() || e.target.tagName === 'BUTTON' || el.classList.contains('max')) return;
+    const sx = e.clientX - el.offsetLeft, sy = e.clientY - el.offsetTop;
+    handle.setPointerCapture(e.pointerId);
+    const mv = ev => { el.style.left = Math.max(-el.offsetWidth + 80, Math.min(innerWidth - 60, ev.clientX - sx)) + 'px'; el.style.top = Math.max(0, Math.min(innerHeight - 60, ev.clientY - sy)) + 'px'; };
+    const up = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); };
+    handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up);
+  });
+  handle.addEventListener('dblclick', e => { if (e.target.tagName !== 'BUTTON') el.classList.toggle('max'); });
+}
+
+// ---------- apps ----------
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shots = p => p.files || Array.from({length: p.n}, (_, i) => `${p.id}-${i + 1}`);
+
+function openProjects() {
+  win('proj', {ru:'~/projects - thunar', en:'~/projects - thunar'}, b => {
+    b.innerHTML = `<div class="fm"><div class="h">${LANG==='ru'?'имя':'name'}</div><div class="h">${LANG==='ru'?'файлов':'files'}</div><div class="h">${LANG==='ru'?'год':'year'}</div>${
+      PROJECTS.map(p => `<div class="r n" data-id="${p.id}">${SVG.folder}${p.dir}/</div><div class="r c-m" data-id="${p.id}">${shots(p).length + 1}</div><div class="r c-m" data-id="${p.id}">${p.date}</div>`).join('')}</div>
+      <p class="c-m" style="margin-top:14px;font-size:12px">${LANG==='ru'?'клик по папке откроет README и скриншоты':'click a folder to open its README and screenshots'}</p>`;
+    b.querySelectorAll('.r').forEach(r => {
+      r.onclick = () => openProject(r.dataset.id);
+      r.onmouseenter = () => b.querySelectorAll(`[data-id="${r.dataset.id}"]`).forEach(x => x.classList.add('hov'));
+      r.onmouseleave = () => b.querySelectorAll('.hov').forEach(x => x.classList.remove('hov'));
+    });
+  }, { w: 560, h: 380, x: 150, y: 60 });
+}
+
+function openProject(id) {
+  const p = PROJECTS.find(x => x.id === id); if (!p) return false;
+  win('p-' + id, {ru:`~/projects/${p.dir}/README.md`, en:`~/projects/${p.dir}/README.md`}, b => {
+    const list = shots(p);
+    b.innerHTML = `<div class="md"><h1>${esc(T(p.title))}</h1><div class="tags"><span>tags:</span> ${esc(T(p.tags))}</div>
+      ${T(p.text).map(t => `<p>${esc(t)}</p>`).join('')}
+      ${p.quote ? `<blockquote>${esc(T(p.quote))}</blockquote>` : ''}
+      <div class="shots">${list.map((f, i) => `<img loading="lazy" src="img/${f}.jpg" alt="${esc(T(p.title))} ${i + 1}" data-i="${i}">`).join('')}</div></div>`;
+    b.querySelectorAll('.shots img').forEach(im => im.onclick = () => lightbox(list, +im.dataset.i, T(p.title)));
+  }, { w: 760, h: 540 });
+  return true;
+}
+
+function openAbout() { win('about', {ru:'~/about.md - nvim',en:'~/about.md - nvim'}, b => { b.innerHTML = `<div class="md">${T(TXT.about)}</div>`; }, { w: 620, h: 520, x: 200, y: 50 }); }
+
+function openReviews() {
+  win('rev', {ru:'~/reviews.log - less',en:'~/reviews.log - less'}, b => {
+    b.innerHTML = `<p class="c-m" style="margin:0 0 8px">${T(TXT.reviewsHead)}</p><div class="log">${REVIEWS.map(([u, m, o, t]) =>
+      `<div><span class="st">★★★★★</span> <span class="c-a">${esc(T(o))}</span><br><span class="meta">${esc(u)} · ${T(TXT.ago)(m)}</span><br>${esc(T(t))}</div>`).join('')}</div>`;
+  }, { w: 680, h: 520, x: 230, y: 70 });
+}
+
+function contactLines() {
+  const L = [];
+  L.push(['telegram', CONFIG.telegram ? `<a href="https://t.me/${esc(CONFIG.telegram)}" target="_blank" rel="noopener">@${esc(CONFIG.telegram)}</a>` : `<span class="c-m">${T(TXT.soon)}</span>`]);
+  L.push(['email', CONFIG.email ? `<a href="mailto:${esc(CONFIG.email)}">${esc(CONFIG.email)}</a>` : `<span class="c-m">${T(TXT.soon)}</span>`]);
+  L.push(['fl.ru', CONFIG.flru ? `<a href="${esc(CONFIG.flru)}" target="_blank" rel="noopener">${esc(CONFIG.flru.replace(/^https?:\/\//, ''))}</a>` : `<span class="c-m">${T(TXT.soon)}</span>`]);
+  return L;
+}
+function openContact() {
+  win('contact', {ru:'~/contact.sh',en:'~/contact.sh'}, b => {
+    b.innerHTML = `<div><span class="c-m">#!/bin/bash</span><br><span class="c-m"># ${LANG==='ru'?'лучше всего писать в телеграм, отвечаю быстро':'telegram is the fastest way, I reply quickly'}</span><br><br>${
+      contactLines().map(([k, v]) => `<span class="c-o">${k.padEnd(9, ' ').replace(/ /g,'&nbsp;')}</span>= ${v}`).join('<br>')}<br><br><span class="c-m"># ${LANG==='ru'?'часовой пояс UTC+2':'timezone UTC+2'}</span></div>`;
+  }, { w: 480, h: 250, x: 260, y: 120 });
+}
+
+// ---------- terminal ----------
+function neofetch() {
+  const r = (k, v) => `<span class="c-y">${k}</span>: ${v}`;
+  return `<div class="neo"><pre> _        _
+| |_ ___ | |_   _  __ _
+| __/ _ \\| | | | |/ _\` |
+| || (_) | | |_| | (_| |
+ \\__\\___/|_|\\__, |\\__,_|
+            |___/</pre><div><span class="c-g">tolya</span>@<span class="c-g">devbox</span><br>------------<br>${[
+    r('role', T(TXT.role)),
+    r('lang', 'Python, C#, SQL, JS'),
+    r('stack', 'aiogram 3, FastAPI, .NET, PostgreSQL, Docker'),
+      r('ml', 'classifiers, ruBERT, Claude, OpenAI, Gemini, Vertex AI'),
+    r('kwork', LANG==='ru' ? '5.0 ★ · 22 заказа · 17 отзывов' : '5.0 ★ · 22 orders · 17 reviews'),
+    r('tz', 'UTC+2'),
+  ].join('<br>')}<br><span style="color:#cc241d">███</span><span style="color:#98971a">███</span><span style="color:#d79921">███</span><span style="color:#458588">███</span><span style="color:#b16286">███</span><span style="color:#689d6a">███</span></div></div>`;
+}
+
+const HELP = () => [
+  ['about', LANG==='ru'?'кто я':'who I am'],
+  ['ls', LANG==='ru'?'список проектов':'list projects'],
+  ['open <name>', LANG==='ru'?'открыть проект, например open mallzone':'open a project, e.g. open mallzone'],
+  ['reviews', LANG==='ru'?'отзывы заказчиков':'client reviews'],
+  ['contact', LANG==='ru'?'как связаться':'how to reach me'],
+  ['neofetch', ''], ['lang ru|en', ''], ['clear', ''],
+];
+
+function openTerm() {
+  const w = win('term', 'terminal - zsh', b => {
+    if (b.dataset.ready) return;
+    b.dataset.ready = 1;
+    b.innerHTML = `<div class="out"></div><div class="line"><span class="pr">tolya@devbox <b>~</b> $</span><input spellcheck="false" autocomplete="off" aria-label="terminal"></div>`;
+    const out = b.querySelector('.out'), inp = b.querySelector('input');
+    const hist = []; let hi = 0;
+    const print = h => { const d = document.createElement('div'); d.innerHTML = h; out.appendChild(d); b.scrollTop = b.scrollHeight; };
+    const chips = () => {
+      const c = ['about', 'ls', 'reviews', 'contact', LANG==='ru' ? 'lang en' : 'lang ru'];
+      print(`<div class="chips">${c.map(x => `<span data-c="${x}">${x}</span>`).join('')}</div>`);
+      out.lastChild.querySelectorAll('span').forEach(s => s.onclick = e => { e.stopPropagation(); run(s.dataset.c); });
+    };
+    b.run = run;
+    function run(cmd) {
+      cmd = cmd.trim(); print(`<span class="pr">tolya@devbox <b>~</b> $</span> ${esc(cmd)}`);
+      if (!cmd) return;
+      hist.push(cmd); hi = hist.length;
+      const [c, ...a] = cmd.split(/\s+/); const arg = a.join(' ').replace(/\/$/, '').replace(/^projects\//, '');
+      switch (c.toLowerCase()) {
+        case 'help': print(HELP().map(([k, v]) => `<span class="c-g">${esc(k).padEnd(13,' ').replace(/ /g,'&nbsp;')}</span>${v}`).join('<br>')); break;
+        case 'neofetch': print(neofetch()); break;
+        case 'whoami': case 'about': case 'cat': if (c === 'cat' && /review/.test(arg)) { openReviews(); break; } if (c === 'cat' && /contact/.test(arg)) { openContact(); break; } openAbout(); print(`<span class="c-m">→ about.md</span>`); break;
+        case 'ls': case 'll': case 'dir':
+          print(PROJECTS.map(p => `<span class="c-b" style="cursor:pointer" data-o="${p.id}">${p.dir}/</span> <span class="c-m">${esc(T(p.title))}</span>`).join('<br>') + `<br><span class="c-m">${LANG==='ru'?'клик по имени или open <имя>':'click a name or type open <name>'}</span>`);
+          out.lastChild.querySelectorAll('[data-o]').forEach(s => s.onclick = e => { e.stopPropagation(); openProject(s.dataset.o); });
+          break;
+        case 'open': case 'cd': case 'xdg-open': {
+          const p = PROJECTS.find(p => p.id === arg || p.dir === arg || p.dir.startsWith(arg) || p.id.startsWith(arg));
+          if (!arg || arg === '~' || arg === 'projects') openProjects();
+          else if (p) openProject(p.id);
+          else print(`<span class="c-r">${esc(arg)}: no such file or directory</span>`);
+          break; }
+        case 'reviews': openReviews(); print(`<span class="c-m">→ reviews.log</span>`); break;
+        case 'contact': case 'hire': print(contactLines().map(([k, v]) => `<span class="c-o">${k}</span> ${v}`).join('<br>')); break;
+        case 'sudo': print(`<span class="c-m">[sudo] password for client:</span> ********<br>${LANG==='ru'?'шучу, пароль не нужен. Просто напиши мне:':'just kidding, no password needed. Just message me:'}<br>` + contactLines().map(([k, v]) => `<span class="c-o">${k}</span> ${v}`).join('<br>')); break;
+        case 'lang': setLang(a[0] === 'en' ? 'en' : 'ru'); print(`lang = ${LANG}`); break;
+        case 'clear': out.innerHTML = ''; break;
+        case 'date': print(new Date().toString()); break;
+        case 'exit': close('term'); break;
+        case 'rm': print(`<span class="c-r">${LANG==='ru'?'не надо, тут всё нужное':'please don\'t, everything here matters'}</span>`); break;
+        default: print(`<span class="c-r">zsh: ${esc(c)}: ${T(TXT.notfound)}</span>`);
+      }
+      chips();
+    }
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { run(inp.value); inp.value = ''; }
+      else if (e.key === 'ArrowUp') { if (hi > 0) inp.value = hist[--hi]; e.preventDefault(); }
+      else if (e.key === 'ArrowDown') { inp.value = hist[++hi] || ''; if (hi > hist.length) hi = hist.length; e.preventDefault(); }
+      else if (e.key === 'Tab') {
+        e.preventDefault();
+        const parts = inp.value.split(' ');
+        if (parts.length > 1) { const m = PROJECTS.find(p => p.id.startsWith(parts[1]) || p.dir.startsWith(parts[1])); if (m) inp.value = parts[0] + ' ' + m.id; }
+        else { const m = ['about','ls','open','reviews','contact','neofetch','lang','clear','help'].find(x => x.startsWith(parts[0])); if (m) inp.value = m + ' '; }
+      }
+    });
+    b.addEventListener('click', () => { if (!getSelection().toString()) inp.focus({ preventScroll: true }); });
+    print(`<span class="c-m">${LANG==='ru'?'последний вход':'last login'}: ${new Date().toLocaleDateString(LANG==='ru'?'ru-RU':'en-GB')} on tty1</span>`);
+    print(neofetch());
+    print(`<span class="c-m">${LANG==='ru'?'набери help или жми на команды ниже':'type help or tap a command below'}</span>`);
+    chips();
+    if (!mobile()) setTimeout(() => inp.focus({ preventScroll: true }), 50);
+  }, { w: 700, h: 470, x: 120, y: 40, cls: 'term' });
+  return w;
+}
+
+// ---------- lightbox ----------
+const lb = document.getElementById('lb');
+let lbList = [], lbI = 0, lbT = '';
+function lightbox(list, i, t) { lbList = list; lbI = i; lbT = t; showLb(); lb.classList.add('on'); }
+function showLb() { lb.querySelector('img').src = `img/${lbList[lbI]}.jpg`; lb.querySelector('div').textContent = `${lbT}  ${lbI + 1}/${lbList.length}  ·  ← →  esc`; }
+lb.onclick = () => lb.classList.remove('on');
+addEventListener('keydown', e => {
+  if (!lb.classList.contains('on')) return;
+  if (e.key === 'Escape') lb.classList.remove('on');
+  if (e.key === 'ArrowRight') { lbI = (lbI + 1) % lbList.length; showLb(); }
+  if (e.key === 'ArrowLeft') { lbI = (lbI - 1 + lbList.length) % lbList.length; showLb(); }
+});
+
+// ---------- desktop icons ----------
+function drawIcons() {
+  const box = document.getElementById('icons'); box.innerHTML = '';
+  ICONS.forEach(ic => {
+    const d = document.createElement('div'); d.className = 'ic'; d.innerHTML = ic.svg + `<span>${ic.name}</span>`;
+    d.onclick = () => {
+      document.querySelectorAll('.ic').forEach(x => x.classList.remove('sel')); d.classList.add('sel');
+      if (mobile() || matchMedia('(pointer:coarse)').matches) ic.open();
+    };
+    d.ondblclick = () => ic.open();
+    box.appendChild(d);
+  });
+}
+desk.addEventListener('pointerdown', e => { if (e.target === desk || e.target.id === 'icons') document.querySelectorAll('.ic').forEach(x => x.classList.remove('sel')); });
+
+// ---------- lang + clock ----------
+function setLang(l) {
+  LANG = l; try { localStorage.setItem('lang', l); } catch (e) {}
+  document.documentElement.lang = l;
+  document.getElementById('lang').innerHTML = l === 'ru' ? '<b>RU</b> / EN' : 'RU / <b>EN</b>';
+  for (const k in wins) if (k !== 'term') refresh(k);
+  tasks();
+}
+document.getElementById('lang').onclick = () => setLang(LANG === 'ru' ? 'en' : 'ru');
+function clock() {
+  try { document.getElementById('clock').textContent = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Chisinau' }).format(new Date()) + ' UTC+2'; }
+  catch (e) { document.getElementById('clock').textContent = new Date().toTimeString().slice(0, 5); }
+}
+document.querySelectorAll('#ws span').forEach((s, i) => s.onclick = () => {
+  document.querySelectorAll('#ws span').forEach(x => x.classList.remove('on')); s.classList.add('on');
+  [openTerm, openProjects, openAbout][i]();
+});
+
+drawIcons(); clock(); setInterval(clock, 15000); setLang(LANG);
+openTerm();
+</script>
+</body>
+</html>
